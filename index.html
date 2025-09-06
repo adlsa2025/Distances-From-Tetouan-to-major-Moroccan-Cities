@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tetouan Distance Chart - Doughnut View</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #3498db, #e74c3c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 600px;
+            margin-bottom: 30px;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .toggle-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .toggle-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+            margin: 0 10px;
+        }
+
+        .toggle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .toggle-btn.active {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        .info-panel {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            border-left: 5px solid #3498db;
+        }
+
+        .info-panel h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .city-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .city-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+
+        .city-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            border-left-color: #3498db;
+        }
+
+        .city-card h4 {
+            color: #e74c3c;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .city-card .distance {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .city-card .highlight {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .chart-legend {
+            text-align: center;
+            margin-top: 20px;
+            font-style: italic;
+            color: #7f8c8d;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .chart-container {
+                height: 500px;
+                padding: 15px;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+
+            .city-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Tetouan Distance Explorer</h1>
+            <p>Interactive doughnut chart showing distances to major Moroccan cities</p>
+        </div>
+
+        <div class="toggle-container">
+            <button class="toggle-btn active" onclick="toggleDistance('direct')">Direct Distance</button>
+            <button class="toggle-btn" onclick="toggleDistance('driving')">Driving Route</button>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="distanceChart"></canvas>
+        </div>
+
+        <div class="chart-legend">
+            <p>Hover over chart segments or click city cards below for detailed information</p>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-number">12</div>
+                <div class="stat-label">Cities Covered</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="closestDistance">29</div>
+                <div class="stat-label">Closest City (miles)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="farthestDistance">1,036</div>
+                <div class="stat-label">Farthest City (miles)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="averageDistance">258</div>
+                <div class="stat-label">Average Distance (miles)</div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h3>Destination Details</h3>
+            <p>Click on any city card to highlight its segment in the chart above.</p>
+            
+            <div class="city-info" id="cityInfo">
+                <div class="city-card" onclick="highlightSegment(0)" data-city="Tangier">
+                    <h4>🏰 Tangier</h4>
+                    <div class="distance">
+                        <span class="highlight" id="tangier-distance">Direct: 28.85 mi</span><br>
+                        Driving: 37.24 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(1)" data-city="Chefchaouen">
+                    <h4>🔵 Chefchaouen</h4>
+                    <div class="distance">
+                        <span class="highlight" id="chefchaouen-distance">Direct: 28.91 mi</span><br>
+                        Driving: 41.23 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(2)" data-city="Oujda">
+                    <h4>🕌 Oujda</h4>
+                    <div class="distance">
+                        <span class="highlight" id="oujda-distance">Direct: 204.25 mi</span><br>
+                        Driving: 295.73 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(3)" data-city="Fez">
+                    <h4>🎓 Fez</h4>
+                    <div class="distance">
+                        <span class="highlight" id="fez-distance">Direct: 108.79 mi</span><br>
+                        Driving: 159.41 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(4)" data-city="Meknès">
+                    <h4>👑 Meknès</h4>
+                    <div class="distance">
+                        <span class="highlight" id="meknes-distance">Direct: 116.86 mi</span><br>
+                        Driving: 245.60 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(5)" data-city="Rabat">
+                    <h4>🏛️ Rabat</h4>
+                    <div class="distance">
+                        <span class="highlight" id="rabat-distance">Direct: 136.37 mi</span><br>
+                        Driving: 184.27 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(6)" data-city="Casablanca">
+                    <h4>🏙️ Casablanca</h4>
+                    <div class="distance">
+                        <span class="highlight" id="casablanca-distance">Direct: 187.57 mi</span><br>
+                        Driving: 243.29 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(7)" data-city="Marrakech">
+                    <h4>🌴 Marrakech</h4>
+                    <div class="distance">
+                        <span class="highlight" id="marrakech-distance">Direct: 311.74 mi</span><br>
+                        Driving: 389.39 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(8)" data-city="Ouarzazate">
+                    <h4>🎬 Ouarzazate</h4>
+                    <div class="distance">
+                        <span class="highlight" id="ouarzazate-distance">Direct: 333.77 mi</span><br>
+                        Driving: 510.33 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(9)" data-city="Essaouira">
+                    <h4>🌊 Essaouira</h4>
+                    <div class="distance">
+                        <span class="highlight" id="essaouira-distance">Direct: 378.28 mi</span><br>
+                        Driving: 466.87 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(10)" data-city="Agadir">
+                    <h4>🏖️ Agadir</h4>
+                    <div class="distance">
+                        <span class="highlight" id="agadir-distance">Direct: 413.86 mi</span><br>
+                        Driving: 512.90 mi
+                    </div>
+                </div>
+                <div class="city-card" onclick="highlightSegment(11)" data-city="Dakhla">
+                    <h4>🏜️ Dakhla</h4>
+                    <div class="distance">
+                        <span class="highlight" id="dakhla-distance">Direct: 1,035.79 mi</span><br>
+                        Driving: 1,326.42 mi
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cities = [
+            { name: 'Tangier', direct: 28.85, driving: 37.24 },
+            { name: 'Chefchaouen', direct: 28.91, driving: 41.23 },
+            { name: 'Oujda', direct: 204.25, driving: 295.73 },
+            { name: 'Fez', direct: 108.79, driving: 159.41 },
+            { name: 'Meknès', direct: 116.86, driving: 245.60 },
+            { name: 'Rabat', direct: 136.37, driving: 184.27 },
+            { name: 'Casablanca', direct: 187.57, driving: 243.29 },
+            { name: 'Marrakech', direct: 311.74, driving: 389.39 },
+            { name: 'Ouarzazate', direct: 333.77, driving: 510.33 },
+            { name: 'Essaouira', direct: 378.28, driving: 466.87 },
+            { name: 'Agadir', direct: 413.86, driving: 512.90 },
+            { name: 'Dakhla', direct: 1035.79, driving: 1326.42 }
+        ];
+
+        const colors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FECA57',
+            '#FF9FF3', '#54A0FF', '#5F27CD', '#00D2D3', '#FF9F43',
+            '#F8B500', '#6C5CE7'
+        ];
+
+        let currentChart = null;
+        let currentMode = 'direct';
+
+        function createDoughnutChart(mode) {
+            const ctx = document.getElementById('distanceChart').getContext('2d');
+            
+            if (currentChart) {
+                currentChart.destroy();
+            }
+
+            const data = cities.map(city => city[mode]);
+            const title = mode === 'direct' ? 'Direct Distances from Tetouan' : 'Driving Distances from Tetouan';
+
+            currentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: cities.map(city => city.name),
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: '#fff',
+                        borderWidth: 3,
+                        hoverBorderWidth: 5,
+                        hoverBorderColor: '#2c3e50'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: title,
+                            font: {
+                                size: 20,
+                                weight: 'bold'
+                            },
+                            color: '#2c3e50',
+                            padding: 20
+                        },
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                font: {
+                                    size: 12
+                                },
+                                padding: 15,
+                                generateLabels: function(chart) {
+                                    const data = chart.data;
+                                    if (data.labels.length && data.datasets.length) {
+                                        return data.labels.map((label, i) => {
+                                            const value = data.datasets[0].data[i];
+                                            return {
+                                                text: `${label}: ${value} mi`,
+                                                fillStyle: colors[i],
+                                                strokeStyle: colors[i],
+                                                pointStyle: 'circle',
+                                                index: i
+                                            };
+                                        });
+                                    }
+                                    return [];
+                                }
+                            },
+                            onClick: function(e, legendItem) {
+                                highlightSegment(legendItem.index);
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(44, 62, 80, 0.95)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: '#3498db',
+                            borderWidth: 2,
+                            cornerRadius: 8,
+                            titleFont: {
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    const city = cities[context.dataIndex];
+                                    const currentDistance = city[mode];
+                                    const otherMode = mode === 'direct' ? 'driving' : 'direct';
+                                    const otherDistance = city[otherMode];
+                                    
+                                    return [
+                                        `${mode === 'direct' ? 'Direct' : 'Driving'}: ${currentDistance} miles`,
+                                        `${otherMode === 'direct' ? 'Direct' : 'Driving'}: ${otherDistance} miles`
+                                    ];
+                                },
+                                afterLabel: function(context) {
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((context.raw / total) * 100).toFixed(1);
+                                    return `${percentage}% of total distance`;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true,
+                        duration: 2000,
+                        easing: 'easeInOutQuart'
+                    },
+                    cutout: '50%',
+                    radius: '90%',
+                    interaction: {
+                        intersect: false
+                    },
+                    onHover: (event, elements) => {
+                        event.native.target.style.cursor = elements.length > 0 ? 'pointer' : 'default';
+                    }
+                }
+            });
+
+            updateStats(mode);
+        }
+
+        function toggleDistance(mode) {
+            currentMode = mode;
+            
+            // Update button states
+            document.querySelectorAll('.toggle-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update city card highlights
+            updateCityCardHighlights(mode);
+            
+            // Recreate chart
+            createDoughnutChart(mode);
+        }
+
+        function updateCityCardHighlights(mode) {
+            cities.forEach((city, index) => {
+                const element = document.getElementById(`${city.name.toLowerCase()}-distance`);
+                if (element) {
+                    if (mode === 'direct') {
+                        element.innerHTML = `Direct: ${city.direct} mi`;
+                    } else {
+                        element.innerHTML = `Driving: ${city.driving} mi`;
+                    }
+                }
+            });
+        }
+
+        function highlightSegment(index) {
+            if (currentChart) {
+                // Clear previous active elements
+                currentChart.setActiveElements([]);
+                
+                // Set new active element
+                currentChart.setActiveElements([{
+                    datasetIndex: 0,
+                    index: index
+                }]);
+                
+                currentChart.update();
+                
+                // Scroll to city card if needed
+                const cityCard = document.querySelector(`[onclick="highlightSegment(${index})"]`);
+                if (cityCard) {
+                    cityCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    
+                    // Add temporary highlight effect
+                    cityCard.style.transform = 'scale(1.05)';
+                    cityCard.style.borderLeftColor = colors[index];
+                    
+                    setTimeout(() => {
+                        cityCard.style.transform = '';
+                        cityCard.style.borderLeftColor = '';
+                    }, 1500);
+                }
+            }
+        }
+
+        function updateStats(mode) {
+            const distances = cities.map(city => city[mode]);
+            const closest = Math.min(...distances);
+            const farthest = Math.max(...distances);
+            const average = Math.round(distances.reduce((a, b) => a + b, 0) / distances.length);
+            
+            document.getElementById('closestDistance').textContent = Math.round(closest);
+            document.getElementById('farthestDistance').textContent = Math.round(farthest).toLocaleString();
+            document.getElementById('averageDistance').textContent = average;
+        }
+
+        // Initialize chart on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            createDoughnutChart('direct');
+        });
+    </script>
+</body>
+</html>
